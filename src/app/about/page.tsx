@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { AboutApproachSection } from "@/components/AboutApproachSection";
 import { AboutBanner } from "@/components/AboutBanner";
+import { AboutJourneySection } from "@/components/AboutJourneySection";
+import { AboutTeamSection } from "@/components/AboutTeamSection";
 import { CeoSection } from "@/components/CeoSection";
 import { OurBrandsSection } from "@/components/OurBrandsSection";
 import { OurNewsSection } from "@/components/OurNewsSection";
@@ -18,6 +21,9 @@ export default function AboutPage() {
       <CeoSection />
       <OurValuesSection />
       <OurBrandsSection />
+      <AboutJourneySection />
+      <AboutTeamSection />
+      <AboutApproachSection />
       <OurNewsSection />
     </>
   );

@@ -8,6 +8,7 @@ const EXPLORE_LINKS = [
   { label: "Our Story", href: "/about" },
   { label: "Our Expertise", href: "/services" },
   { label: "Visual Stories", href: "/gallery" },
+  { label: "Insights & Blog", href: "/blog" },
   { label: "Let's Connect", href: "/contact" },
   { label: "Privacy Policy", href: "/privacy-policy" },
 ] as const;

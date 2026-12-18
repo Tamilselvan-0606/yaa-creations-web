@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ServicesBanner } from "@/components/ServicesBanner";
 import { ServicesCatalogSection } from "@/components/ServicesCatalogSection";
+import { ServicesEngagementSection } from "@/components/ServicesEngagementSection";
+import { ServicesFaqSection } from "@/components/ServicesFaqSection";
+import { ServicesMoreSection } from "@/components/ServicesMoreSection";
 import { ServicesTechStackSection } from "@/components/ServicesTechStackSection";
 
 export const metadata: Metadata = {
@@ -14,7 +17,10 @@ export default function ServicesPage() {
     <>
       <ServicesBanner />
       <ServicesCatalogSection />
+      <ServicesMoreSection />
+      <ServicesEngagementSection />
       <ServicesTechStackSection />
+      <ServicesFaqSection />
     </>
   );
 }

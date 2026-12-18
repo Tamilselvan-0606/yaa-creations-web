@@ -8,6 +8,7 @@ const navItems = [
   { label: "Our Story", href: "/about" },
   { label: "Our Expertise", href: "/services" },
   { label: "Visual Stories", href: "/gallery" },
+  { label: "Insights", href: "/blog" },
   { label: "Let's Connect", href: "/contact" },
 ] as const;
 
@@ -37,7 +38,8 @@ export function Navbar() {
           className="order-3 flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-zinc-100 pt-2.5 sm:gap-7 md:order-2 md:w-auto md:flex-nowrap md:gap-9 md:border-t-0 md:pt-0 lg:gap-10"
         >
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
