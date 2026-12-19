@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GlobalPresenceBackdropCanvas } from "./GlobalPresenceBackdropCanvas";
 import {
   HIGHLIGHTED_COUNTRY_PATHS,
   projectWorldLonLat,
@@ -153,20 +152,12 @@ export function GlobalPresenceSection() {
       id="global-presence"
       ref={sectionRef}
       aria-labelledby="global-presence-heading"
-      className="relative isolate w-full overflow-hidden bg-[#080131] px-4 py-16 sm:px-8 sm:py-24"
+      className="relative isolate w-full overflow-hidden bg-[#080131] py-16 sm:py-24"
     >
-      {/* Twinkling starfield & curved global flight-arc backdrop */}
-      <GlobalPresenceBackdropCanvas />
 
-      {/* Subtle warm radial glow on #080131 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,142,1,0.12)_0%,transparent_70%)] blur-3xl"
-      />
-
-      <div className="relative z-10 mx-auto max-w-[1160px]">
+      <div className="relative z-10 w-full">
         <div
-          className={`text-center transition-all duration-700 ${
+          className={`px-4 text-center transition-all duration-700 sm:px-8 ${
             hasEntered
               ? "translate-y-0 opacity-100"
               : "translate-y-6 opacity-0"
@@ -200,16 +191,13 @@ export function GlobalPresenceSection() {
               : "translate-y-8 opacity-0"
           }`}
         >
-          <div className="relative mx-auto w-full max-w-[1040px] overflow-hidden rounded-[4px] border border-[#FF8E01]/35 bg-[#F5F1E8] p-3 shadow-2xl shadow-black/35 sm:p-6">
-            <div
-              aria-hidden="true"
-              className="logo-sheen-sweep pointer-events-none absolute inset-y-0 left-0 z-20 w-1/4 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-            />
+          <div className="relative w-full overflow-hidden border-y border-[#FF8E01]/35 bg-[#F5F1E8] px-2 py-4 sm:px-6 sm:py-8">
             <svg
               viewBox="0 0 1000 480"
               role="img"
               aria-label="World map highlighting Yaa Creations presence in Canada, Germany, Qatar, India, Sri Lanka, Malaysia, and Singapore"
-              className="relative z-10 h-auto w-full select-none"
+              preserveAspectRatio="xMidYMid meet"
+              className="relative z-10 mx-auto block h-auto max-h-[calc(100svh-4rem)] w-full select-none"
             >
               {/* Complete Natural Earth base countries */}
               <path
@@ -380,7 +368,7 @@ export function GlobalPresenceSection() {
           </div>
 
           {/* 7 Country selector pills + active highlight */}
-          <div className="mx-auto mt-6 flex max-w-[960px] flex-wrap items-center justify-center gap-2.5">
+          <div className="mx-auto mt-6 flex max-w-[960px] px-4 flex-wrap items-center justify-center gap-2.5">
             {PRESENCE_COUNTRIES.map((country) => {
               const isActive = activeId === country.id;
               return (
@@ -410,7 +398,7 @@ export function GlobalPresenceSection() {
 
           <p
             key={activeCountry.id}
-            className="hero-animate-enter mt-4 text-center font-sans text-xs font-medium text-[#F5F1E8]/85 sm:text-sm"
+            className="hero-animate-enter mt-4 px-4 text-center font-sans text-xs font-medium text-[#F5F1E8]/85 sm:text-sm"
           >
             <span className="font-bold text-[#FF8E01]">
               {activeCountry.name}

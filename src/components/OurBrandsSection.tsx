@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type KeyboardEvent } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useInView } from "./useInView";
-import { useScrollProgress } from "./useScrollProgress";
+import { usePrefersReducedMotion, useScrollProgress } from "./useScrollProgress";
 
 type ModuleIconType =
   | "face"
@@ -54,122 +54,6 @@ interface BrandLogo {
   modules: readonly BrandModule[];
   websiteUrl?: string;
   websiteLabel?: string;
-}
-
-function ModuleIcon({ icon }: { icon: ModuleIconType }) {
-  const shared = {
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.85,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    className: "h-5 w-5",
-  };
-
-  switch (icon) {
-    case "face":
-      return (
-        <svg {...shared}>
-          <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-          <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-          <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-          <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-          <circle cx="9.5" cy="10" r="0.8" fill="currentColor" />
-          <circle cx="14.5" cy="10" r="0.8" fill="currentColor" />
-          <path d="M9.5 14.5c1.5 1.3 3.5 1.3 5 0" />
-        </svg>
-      );
-    case "geo":
-      return (
-        <svg {...shared}>
-          <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z" />
-          <circle cx="12" cy="11" r="2.2" />
-        </svg>
-      );
-    case "payroll":
-      return (
-        <svg {...shared}>
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-          <path d="M7 15h4" />
-        </svg>
-      );
-    case "calendar":
-      return (
-        <svg {...shared}>
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-          <path d="m9 16 2 2 4-4" />
-        </svg>
-      );
-    case "users":
-      return (
-        <svg {...shared}>
-          <circle cx="9" cy="8" r="3" />
-          <path d="M3 19c0-2.8 2.7-5 6-5s6 2.2 6 5" />
-          <path d="M16 11.5a2.5 2.5 0 1 0 0-5" />
-          <path d="M17.5 19c1.8-.5 3.5-1.8 3.5-4" />
-        </svg>
-      );
-    case "sparkle":
-      return (
-        <svg {...shared}>
-          <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z" />
-          <path d="M19 16l.8 2 .8.8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
-        </svg>
-      );
-    case "video":
-      return (
-        <svg {...shared}>
-          <rect x="3" y="6" width="13" height="12" rx="2" />
-          <path d="m16 10 5-3v10l-5-3v-4Z" />
-        </svg>
-      );
-    case "rx":
-      return (
-        <svg {...shared}>
-          <path d="M6 4h8l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
-          <path d="M9 11h6" />
-          <path d="M9 15h4" />
-        </svg>
-      );
-    case "shield":
-      return (
-        <svg {...shared}>
-          <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z" />
-          <path d="m9.5 12 2 2 3.5-4" />
-        </svg>
-      );
-    case "chart":
-      return (
-        <svg {...shared}>
-          <path d="M4 19V5" />
-          <path d="M4 19h16" />
-          <path d="m8 15 4-4 3 3 4-6" />
-        </svg>
-      );
-    case "trophy":
-      return (
-        <svg {...shared}>
-          <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
-          <path d="M8 6H5a2 2 0 0 0 0 4h3" />
-          <path d="M16 6h3a2 2 0 0 1 0 4h-3" />
-          <path d="M12 13v4" />
-          <path d="M8 21h8" />
-        </svg>
-      );
-    case "bell":
-      return (
-        <svg {...shared}>
-          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8Z" />
-          <path d="M10.3 20a2 2 0 0 0 3.4 0" />
-        </svg>
-      );
-  }
 }
 
 const ALL_BRANDS: BrandLogo[] = [
@@ -628,8 +512,6 @@ const ALL_BRANDS: BrandLogo[] = [
 ];
 
 
-const CARD_TABS = ["Overview", "Modules", "Highlights"] as const;
-type CardTab = (typeof CARD_TABS)[number];
 
 /** Converts "#16A34A" to "rgba(22, 163, 74, alpha)". */
 function hexAlpha(hex: string, alpha: number) {
@@ -645,217 +527,149 @@ function CheckIcon({ className = "h-3 w-3" }: { className?: string }) {
   );
 }
 
-function BrandCard({ brand, index, total }: { brand: BrandLogo; index: number; total: number }) {
-  const [tab, setTab] = useState<CardTab>("Overview");
-  const [moduleIdx, setModuleIdx] = useState(0);
-  const tabIndex = CARD_TABS.indexOf(tab);
-  const activeModule = brand.modules[moduleIdx];
-  const idBase = `brand-${brand.id}`;
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
-  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    event.preventDefault();
-    const delta = event.key === "ArrowRight" ? 1 : -1;
-    const next = CARD_TABS[(tabIndex + delta + CARD_TABS.length) % CARD_TABS.length];
-    setTab(next);
-    document.getElementById(`${idBase}-tab-${next}`)?.focus();
-  };
+function subscribeDesktop(callback: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+}
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+const easeOut = (v: number) => 1 - Math.pow(1 - v, 3);
+/** Share of each scroll step spent wiping the next product in; the rest is dwell time. */
+const WIPE_SHARE = 0.6;
+
+/** Where the highlight badges float around the phone (desktop). */
+const BADGE_SPOTS = [
+  "left-0 top-[14%] -translate-x-[55%]",
+  "right-0 top-[44%] translate-x-[55%]",
+  "left-0 bottom-[12%] -translate-x-[45%]",
+] as const;
+
+function BrandCard({
+  brand,
+  index,
+  onJump,
+  reveal = 1,
+}: {
+  brand: BrandLogo;
+  index: number;
+  onJump: (idx: number) => void;
+  /** 0..1 entrance progress, driven by scroll on desktop. */
+  reveal?: number;
+}) {
+  const enter = easeOut(reveal);
+  const total = ALL_BRANDS.length;
+  const [openModule, setOpenModule] = useState(0);
+  const idBase = `brand-${brand.id}`;
+  const animated = reveal < 1;
 
   return (
-    <div className="relative">
-      {/* ---------- Coloured product header ---------- */}
-      <header
-        className="relative overflow-hidden px-6 py-5 text-white sm:px-8"
-        style={{
-          background: `linear-gradient(120deg, ${brand.bannerBg} 0%, ${brand.bannerBg} 45%, ${hexAlpha(brand.accentColor, 0.95)} 140%)`,
-        }}
+    <div
+      className="relative flex h-full flex-col overflow-hidden text-white"
+      style={{
+        background: `linear-gradient(120deg, ${brand.bannerBg} 0%, ${brand.bannerBg} 42%, ${hexAlpha(brand.accentColor, 0.92)} 135%)`,
+      }}
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:22px_22px]" />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 -right-4 select-none font-display text-[12rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.12)] lg:text-[18rem]"
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:18px_18px]" />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-white/10">
-          <span className="logo-sheen-sweep block h-full w-1/3 bg-gradient-to-r from-transparent via-white/80 to-transparent" />
-        </span>
-        <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-5 select-none font-display text-[6.5rem] font-bold leading-none text-white/10">
-          {String(index + 1).padStart(2, "0")}
+        {String(index + 1).padStart(2, "0")}
+      </span>
+
+      {/* ---------- Top bar: logo, quick facts, counter ---------- */}
+      <div className="relative flex shrink-0 flex-wrap items-center gap-x-8 gap-y-4 px-6 pt-6 sm:px-10 lg:px-12 lg:pt-8">
+        <span
+          className={`flex h-14 w-40 shrink-0 items-center justify-center rounded-[6px] px-3 shadow-lg shadow-black/25 ${
+            brand.darkTile ? "bg-[#080132] ring-1 ring-white/15" : "bg-white"
+          }`}
+        >
+          <Image src={brand.src} alt={brand.name} width={brand.width} height={brand.height} className={brand.imgClass} />
         </span>
 
-        <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
-          <span
-            className={`flex h-14 w-40 shrink-0 items-center justify-center rounded-[6px] px-3 shadow-lg shadow-black/20 ${
-              brand.darkTile ? "bg-[#080132] ring-1 ring-white/15" : "bg-white"
-            }`}
-          >
-            <Image src={brand.src} alt={brand.name} width={brand.width} height={brand.height} className={brand.imgClass} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
-              {brand.detailEyebrow}
-            </p>
-            <h3 className="mt-1 text-2xl leading-tight text-white sm:text-[1.75rem]">{brand.title}</h3>
-            <p className="mt-0.5 text-xs font-medium italic text-white/75">{brand.tagline}</p>
-          </div>
-          <div className="hidden text-right sm:block">
-            <p className="font-display text-sm font-bold text-white/60">
-              {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-            </p>
-            <span className="mt-1.5 inline-block rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/25 backdrop-blur">
-              {brand.category}
-            </span>
-          </div>
+        <dl className="hidden items-center gap-8 font-sans md:flex">
+          {[
+            { label: "Category", value: brand.category },
+            { label: "Modules", value: String(brand.modules.length).padStart(2, "0") },
+            { label: "Key features", value: String(brand.features.length).padStart(2, "0") },
+          ].map((fact) => (
+            <div key={fact.label}>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55">{fact.label}</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-white">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="ml-auto text-right">
+          <p className="font-sans text-sm font-semibold tabular-nums text-white/80">
+            {String(index + 1).padStart(2, "0")} <span className="text-white/40">/ {String(total).padStart(2, "0")}</span>
+          </p>
+          <nav aria-label="Products" className="mt-2 hidden justify-end gap-1.5 lg:flex">
+            {ALL_BRANDS.map((b, bIdx) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => onJump(bIdx)}
+                aria-label={`Show ${b.title}`}
+                aria-current={bIdx === index ? "true" : undefined}
+                className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  bIdx === index ? "w-7 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70"
+                }`}
+              />
+            ))}
+          </nav>
         </div>
-      </header>
+      </div>
 
-      {/* ---------- Body ---------- */}
-      <div className="relative grid gap-7 px-6 pb-6 pt-5 sm:px-8 sm:pb-7 md:grid-cols-[1fr_150px] md:items-start">
-        <div className="min-w-0">
-          {/* Segmented tabs with sliding pill */}
-          <div
-            role="tablist"
-            aria-label={`${brand.title} details`}
-            onKeyDown={onTabKeyDown}
-            className="relative grid grid-cols-3 rounded-full bg-[#080132]/[0.06] p-1"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-1 left-1 rounded-full bg-[#080132] shadow-md transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{ width: "calc((100% - 0.5rem) / 3)", transform: `translateX(${tabIndex * 100}%)` }}
-            />
-            {CARD_TABS.map((item) => {
-              const selected = item === tab;
-              return (
-                <button
-                  key={item}
-                  id={`${idBase}-tab-${item}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`${idBase}-panel`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setTab(item)}
-                  className={`relative z-10 rounded-full py-2 font-sans text-xs font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] sm:text-sm ${
-                    selected ? "text-white" : "text-[#080132]/60 hover:text-[#080132]"
-                  }`}
-                >
-                  {item}
-                  {item === "Modules" && (
-                    <span className={`ml-1.5 rounded-full px-1.5 text-[10px] ${selected ? "bg-[#FF8E01] text-[#080132]" : "bg-[#080132]/10"}`}>
-                      {brand.modules.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      {/* ---------- Main: story | phone | modules ---------- */}
+      <div className="relative grid min-h-0 flex-1 items-center gap-10 px-6 py-8 sm:px-10 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-12 lg:px-12 lg:py-6 xl:gap-16">
+        {/* Story */}
+        <div
+          className="min-w-0"
+          style={animated ? { opacity: enter, transform: `translateY(${(1 - enter) * 60}px)` } : undefined}
+        >
+          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FF8E01]">
+            {brand.detailEyebrow}
+          </p>
+          <h3 className="mt-3 text-4xl leading-[1.05] text-white xl:text-5xl 2xl:text-6xl">{brand.title}</h3>
+          <p className="mt-2 font-sans text-sm font-medium italic text-white/75">{brand.tagline}</p>
+          <p className="mt-5 font-sans text-sm leading-relaxed text-white/80 2xl:text-base">{brand.detailDescription}</p>
 
-          {/* Tab panel */}
-          <div
-            id={`${idBase}-panel`}
-            role="tabpanel"
-            aria-labelledby={`${idBase}-tab-${tab}`}
-            className="mt-5 min-h-[232px]"
-          >
-            {tab === "Overview" && (
-              <div key="overview" className="brand-spotlight-enter">
-                <p className="font-display text-lg font-bold leading-snug text-[#080132] sm:text-xl">
-                  {brand.detailTitle}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#080132]/75">{brand.detailDescription}</p>
-                <ul className="mt-5 grid gap-2.5 sm:grid-cols-3">
-                  {brand.detailBadges.map((badge, bIdx) => (
-                    <li
-                      key={badge}
-                      className="brand-feature-reveal flex items-center gap-2.5 rounded-[6px] border border-[#080132]/10 bg-white px-3 py-2.5 text-xs font-semibold leading-snug text-[#080132] shadow-sm"
-                      style={{ animationDelay: `${120 + bIdx * 80}ms` }}
-                    >
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
-                        style={{ backgroundColor: brand.accentColor }}
-                      >
-                        <CheckIcon />
-                      </span>
-                      {badge}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          <ul className="mt-6 space-y-2.5">
+            {brand.features.map((feature) => (
+              <li key={feature} className="flex items-center gap-3 font-sans text-sm font-medium text-white">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FF8E01] text-[#080132]">
+                  <CheckIcon />
+                </span>
+                {feature}
+              </li>
+            ))}
+          </ul>
 
-            {tab === "Modules" && (
-              <div key="modules" className="brand-spotlight-enter">
-                <div className="grid grid-cols-2 gap-2">
-                  {brand.modules.map((mod, mIdx) => {
-                    const selected = mIdx === moduleIdx;
-                    return (
-                      <button
-                        key={mod.title}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setModuleIdx(mIdx)}
-                        className={`group flex items-center gap-2.5 rounded-[6px] border px-2.5 py-2 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] ${
-                          selected
-                            ? "border-[#080132] bg-[#080132] text-white shadow-md"
-                            : "border-[#080132]/10 bg-white text-[#080132]/80 hover:-translate-y-0.5 hover:border-[#FF8E01]/60"
-                        }`}
-                      >
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:h-3.5 [&_svg]:w-3.5 ${
-                            selected ? "bg-[#FF8E01] text-[#080132]" : "bg-[#080132] text-[#FF8E01]"
-                          }`}
-                        >
-                          <ModuleIcon icon={mod.icon} />
-                        </span>
-                        <span className="line-clamp-2 text-[11px] font-semibold leading-snug sm:text-xs">{mod.title}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div
-                  key={moduleIdx}
-                  className="brand-spotlight-enter mt-3 rounded-[6px] border-l-[3px] bg-white px-4 py-3 shadow-sm"
-                  style={{ borderLeftColor: brand.accentColor }}
-                  aria-live="polite"
-                >
-                  <p className="text-xs font-bold text-[#080132]">{activeModule.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#080132]/70">{activeModule.summary}</p>
-                </div>
-              </div>
-            )}
-
-            {tab === "Highlights" && (
-              <div key="highlights" className="brand-spotlight-enter">
-                <p className="text-sm leading-relaxed text-[#080132]/75">{brand.description}</p>
-                <ul className="mt-5 grid gap-x-5 gap-y-3 sm:grid-cols-2">
-                  {[...brand.features, ...brand.detailBadges].map((item, hIdx) => (
-                    <li
-                      key={item}
-                      className="brand-feature-reveal flex items-start gap-2.5 text-sm font-medium text-[#080132]"
-                      style={{ animationDelay: `${80 + hIdx * 60}ms` }}
-                    >
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FF8E01]/15 text-[#FF8E01]">
-                        <CheckIcon />
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[#080132]/10 pt-5">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href="/contact"
-              className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[4px] bg-[#FF8E01] px-6 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-md shadow-[#FF8E01]/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
+              className="inline-flex h-11 items-center justify-center rounded-[4px] bg-[#FF8E01] px-6 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-lg shadow-black/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <span aria-hidden="true" className="logo-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
-              <span className="relative z-10">Request Free Demo</span>
+              Request Free Demo
             </Link>
             {brand.websiteUrl && brand.websiteLabel && (
               <a
                 href={brand.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex h-11 items-center gap-2 rounded-[4px] border border-[#080132]/20 px-5 font-display text-sm font-bold uppercase tracking-wider text-[#080132] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#080132] hover:bg-[#080132] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
+                className="group inline-flex items-center gap-2 border-b border-white/40 pb-0.5 font-sans text-sm font-semibold text-white transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 {brand.websiteLabel}
                 <span aria-hidden="true" className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
@@ -864,20 +678,82 @@ function BrandCard({ brand, index, total }: { brand: BrandLogo; index: number; t
           </div>
         </div>
 
-        {/* Phone preview */}
-        <div className="relative mx-auto mt-2 hidden md:block" aria-hidden="true">
-          <span className="logo-aura-pulse absolute -inset-6 rounded-full opacity-40 blur-2xl" style={{ backgroundColor: brand.accentColor }} />
-          <div className="brand-preview-float relative aspect-[9/18.5] w-[150px] overflow-hidden rounded-[1.6rem] border-[6px] border-[#0d0a2a] bg-[#0d0a2a] shadow-[0_24px_50px_rgba(8,1,50,0.35)]">
-            <span className="absolute left-1/2 top-1 z-10 h-3 w-12 -translate-x-1/2 rounded-full bg-[#0d0a2a]" />
-            <Image src={brand.previewSrc} alt="" width={brand.previewWidth} height={brand.previewHeight} sizes="150px" className="h-full w-full rounded-[1.2rem] object-cover object-top" />
-            <span className="logo-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+        {/* Phone with floating highlights */}
+        <div
+          className="relative mx-auto hidden md:block"
+          aria-hidden="true"
+          style={animated ? { transform: `translateY(${(1 - enter) * 260}px) rotate(${(1 - enter) * -18}deg)` } : undefined}
+        >
+          <span className="logo-aura-pulse absolute -inset-12 rounded-full opacity-50 blur-3xl" style={{ backgroundColor: brand.accentColor }} />
+          <div className="brand-preview-float relative aspect-[9/18.5] h-[380px] overflow-hidden rounded-[2rem] border-[7px] border-[#0d0a2a] bg-[#0d0a2a] shadow-[0_30px_70px_rgba(0,0,0,0.5)] lg:h-[min(440px,calc(100dvh-13rem))] 2xl:h-[min(540px,calc(100dvh-13rem))]">
+            <span className="absolute left-1/2 top-1.5 z-10 h-3.5 w-14 -translate-x-1/2 rounded-full bg-[#0d0a2a]" />
+            <Image src={brand.previewSrc} alt="" width={brand.previewWidth} height={brand.previewHeight} sizes="270px" className="h-full w-full rounded-[1.5rem] object-cover object-top" />
           </div>
-          <p className="relative mt-4 text-center text-[11px] font-semibold text-[#080132]/55">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#080132]/[0.06] px-2.5 py-1">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: brand.accentColor }} />
-              {brand.category}
+          {brand.detailBadges.map((badge, bIdx) => (
+            <span
+              key={badge}
+              className={`absolute z-10 hidden whitespace-nowrap xl:block ${BADGE_SPOTS[bIdx % BADGE_SPOTS.length]}`}
+              style={animated ? { opacity: clamp01(enter * 1.6 - 0.4 - bIdx * 0.15) } : undefined}
+            >
+              <span
+                className="brand-preview-float flex items-center gap-2 rounded-full bg-white px-3.5 py-2 font-sans text-xs font-semibold text-[#080132] shadow-xl shadow-black/30"
+                style={{ animationDelay: `${bIdx * 0.9}s` }}
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full text-white" style={{ backgroundColor: brand.accentColor }}>
+                  <CheckIcon />
+                </span>
+                {badge}
+              </span>
             </span>
+          ))}
+        </div>
+
+        {/* Modules accordion */}
+        <div
+          className="min-w-0"
+          style={animated ? { opacity: enter, transform: `translateX(${(1 - enter) * 70}px)` } : undefined}
+        >
+          <p className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-[#FF8E01]">
+            Inside the platform
           </p>
+          <ul className="mt-3">
+            {brand.modules.map((mod, mIdx) => {
+              const open = mIdx === openModule;
+              const panelId = `${idBase}-module-${mIdx}`;
+              return (
+                <li key={mod.title} className="border-b border-white/10 last:border-b-0">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={() => setOpenModule(mIdx)}
+                    className="group flex w-full items-center gap-4 py-3.5 text-left font-sans focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <span className={`w-7 shrink-0 text-sm font-semibold tabular-nums transition-colors ${open ? "text-[#FF8E01]" : "text-white/40"}`}>
+                      {String(mIdx + 1).padStart(2, "0")}
+                    </span>
+                    <span className={`flex-1 text-base font-semibold transition-colors ${open ? "text-white" : "text-white/70 group-hover:text-white"}`}>
+                      {mod.title}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`text-xl leading-none transition-transform duration-300 ${open ? "rotate-45 text-[#FF8E01]" : "text-white/50"}`}
+                    >
+                      +
+                    </span>
+                  </button>
+                  <div
+                    id={panelId}
+                    className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                  >
+                    <p className="overflow-hidden pl-11 font-sans text-[15px] leading-relaxed text-white/80">
+                      <span className="block pb-4">{mod.summary}</span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
     </div>
@@ -886,152 +762,146 @@ function BrandCard({ brand, index, total }: { brand: BrandLogo; index: number; t
 
 export function OurBrandsSection() {
   const [headRef, inView] = useInView<HTMLDivElement>(0.25);
-  const [stackRef, progress] = useScrollProgress<HTMLDivElement>(0.35);
+  // 0 when the stack reaches the top of the screen, 1 when it has fully scrolled past.
+  const [stackRef, progress] = useScrollProgress<HTMLDivElement>(0);
+  const reduced = usePrefersReducedMotion();
+  const isDesktop = useIsDesktop();
+  const pinned = isDesktop && !reduced;
   const count = ALL_BRANDS.length;
-  const activeIndex = Math.min(count - 1, Math.floor(progress * count));
+  // Steps scrolled while the stage is pinned: 0 .. count-1.
+  const step = Math.min(progress * count, count - 1);
+  const revealOf = (idx: number) => (idx === 0 ? 1 : clamp01((step - (idx - 1)) / WIPE_SHARE));
+  const activeIndex = ALL_BRANDS.reduce((acc, _, idx) => (revealOf(idx) >= 0.5 ? idx : acc), 0);
 
-  /** Scrolls so the stack's progress lands in the middle of the chosen card's slot. */
+  /** Scrolls to the full-screen slide of the chosen product. */
   const scrollToBrand = (idx: number) => {
+    const target = document.getElementById(`brand-${ALL_BRANDS[idx].id}`);
     const stack = stackRef.current;
-    if (!stack) return;
-    const rect = stack.getBoundingClientRect();
-    const targetProgress = (idx + 0.5) / count;
-    const delta = rect.top - (window.innerHeight * 0.35 - targetProgress * rect.height);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollBy({ top: delta, behavior: reduce ? "auto" : "smooth" });
+    if (!target || !stack) return;
+    const stackTop = window.scrollY + stack.getBoundingClientRect().top;
+    // Land just after the wipe for this product has finished.
+    const top = pinned
+      ? stackTop + (idx === 0 ? 0 : idx - 1 + WIPE_SHARE + 0.05) * window.innerHeight
+      : window.scrollY + target.getBoundingClientRect().top - 80;
+    window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
   };
 
   return (
     <section
       id="our-brands"
       aria-labelledby="our-brands-heading"
-      className="relative isolate w-full overflow-clip bg-[#080132] px-4 py-16 sm:px-8 sm:py-24"
+      className="relative isolate w-full overflow-clip bg-[#080132] pt-16 sm:pt-24"
     >
-      <div
-        aria-hidden="true"
-        className="hero-pulse-glow pointer-events-none absolute -left-40 top-20 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(255,142,1,0.16)_0%,transparent_70%)] blur-3xl"
-      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:28px_28px]"
       />
 
-      <div className="relative z-10 mx-auto grid max-w-[1160px] gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:gap-14">
-        {/* ---------- Sticky intro + product index ---------- */}
-        <div ref={headRef} className="lg:sticky lg:top-24 lg:self-start">
-          <p
-            className={`text-xs font-semibold uppercase tracking-[0.24em] text-[#FF8E01] transition-all duration-700 ${
-              inView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-            }`}
-          >
-            Our products
-          </p>
-          <h2
-            id="our-brands-heading"
-            className={`mt-3 text-3xl leading-tight tracking-tight text-[#F5F1E8] transition-all delay-100 duration-700 sm:text-4xl lg:text-[2.75rem] ${
-              inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-          >
-            Our Brands
-          </h2>
-          <p
-            className={`mt-5 max-w-md text-sm leading-relaxed text-slate-300/85 transition-all delay-200 duration-700 sm:text-base ${
-              inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-          >
-            Transform the way you work with a specialized suite of digital
-            products crafted by Yaa Creations across industries.
-          </p>
-
-          {/* Counter that follows the stack */}
-          <div className="mt-10 hidden items-center gap-4 lg:flex" aria-hidden="true">
-            <span className="font-display text-6xl font-bold tabular-nums text-white">
-              {String(activeIndex + 1).padStart(2, "0")}
-            </span>
-            <div className="h-[2px] flex-1 overflow-hidden bg-white/10">
-              <div
-                className="h-full bg-gradient-to-r from-[#FF8E01] to-[#f5447e]"
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
-            <span className="font-display text-2xl font-bold text-white/30">
-              {String(count).padStart(2, "0")}
-            </span>
+      {/* ---------- Intro ---------- */}
+      <div ref={headRef} className="relative z-10 mx-auto max-w-[1160px] px-4 sm:px-8">
+        <div className="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
+          <div>
+            <p
+              className={`text-xs font-semibold uppercase tracking-[0.24em] text-[#FF8E01] transition-all duration-700 ${
+                inView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+              }`}
+            >
+              Our products
+            </p>
+            <h2
+              id="our-brands-heading"
+              className={`mt-3 text-3xl leading-tight tracking-tight text-[#F5F1E8] transition-all delay-100 duration-700 sm:text-4xl lg:text-[2.75rem] ${
+                inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+              }`}
+            >
+              Our Brands
+            </h2>
+            <p
+              className={`mt-5 max-w-xl text-sm leading-relaxed text-slate-300/85 transition-all delay-200 duration-700 sm:text-base ${
+                inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+              }`}
+            >
+              Transform the way you work with a specialized suite of digital
+              products crafted by Yaa Creations across industries.
+            </p>
           </div>
-
-          {/* Product index */}
-          <ul className="mt-8 hidden space-y-1 lg:block">
-            {ALL_BRANDS.map((brand, idx) => {
-              const isActive = idx === activeIndex;
-              return (
-                <li key={brand.id}>
-                  <button
-                    type="button"
-                    onClick={() => scrollToBrand(idx)}
-                    aria-current={isActive ? "true" : undefined}
-                    className={`group flex w-full items-center gap-3 rounded-[4px] px-3 py-2 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] ${
-                      isActive ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 rounded-full transition-transform duration-300 ${isActive ? "scale-125" : "scale-75 opacity-50"}`}
-                      style={{ backgroundColor: brand.accentColor }}
-                    />
-                    <span
-                      className={`font-display text-lg font-bold transition-all duration-300 ${
-                        isActive ? "translate-x-1 text-white" : "text-white/45 group-hover:text-white/80"
-                      }`}
-                    >
-                      {brand.title}
-                    </span>
-                    <span className={`ml-auto text-[11px] text-white/40 transition-opacity ${isActive ? "opacity-100" : "opacity-0"}`}>
-                      {brand.category}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
           <Link
             href="/contact"
-            className={`relative mt-10 inline-flex h-12 items-center justify-center overflow-hidden rounded-[4px] bg-[#FF8E01] px-7 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-lg shadow-[#FF8E01]/25 transition-all delay-300 duration-700 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] ${
+            className={`inline-flex h-12 items-center justify-center self-start rounded-[4px] bg-[#FF8E01] px-7 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-lg shadow-[#FF8E01]/25 transition-all delay-300 duration-700 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] lg:self-end ${
               inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
           >
-            <span
-              aria-hidden="true"
-              className="logo-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-            />
-            <span className="relative z-10">Explore Our Brands</span>
+            Explore Our Brands
           </Link>
         </div>
 
-        {/* ---------- Sticky stacking product cards ---------- */}
-        <div ref={stackRef} className="relative">
-          {ALL_BRANDS.map((brand, idx) => {
-            // Cards behind the active one shrink and dim slightly.
-            const depth = Math.max(0, progress * count - idx - 1);
-            const scale = 1 - Math.min(depth, 3) * 0.04;
-            const dim = Math.min(depth, 3) * 0.1;
-            return (
-              <div
-                key={brand.id}
-                id={`brand-${brand.id}`}
-                className="sticky pb-6"
-                style={{ top: `${6 + idx * 1.25}rem` }}
+        {/* Product chips: jump straight to a product */}
+        <ul className="mt-8 flex flex-wrap gap-2">
+          {ALL_BRANDS.map((brand, idx) => (
+            <li
+              key={brand.id}
+              style={{ transitionDelay: inView ? `${300 + idx * 70}ms` : "0ms" }}
+              className={`transition-all duration-500 ${inView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
+            >
+              <button
+                type="button"
+                onClick={() => scrollToBrand(idx)}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-display text-sm font-bold text-white/80 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
               >
-                <article
-                  aria-label={brand.title}
-                  className={`relative origin-top overflow-hidden rounded-[8px] text-[#080132] shadow-[0_24px_70px_rgba(0,0,0,0.45)] transition-[transform,filter] duration-300 ease-out bg-[#F5F1E8]`}
-                  style={{ transform: `scale(${scale})`, filter: `brightness(${1 - dim})` }}
+                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: brand.accentColor }} />
+                {brand.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* ---------- Pinned stage: each product wipes in from the phone corner ---------- */}
+      <div
+        ref={stackRef}
+        className="relative z-10 mt-12 px-3 pb-6 sm:px-4 lg:mt-16 lg:px-0 lg:pb-0"
+        style={pinned ? { height: `${count * 100}dvh` } : undefined}
+      >
+        <div className={pinned ? "sticky top-0 h-[100dvh] p-4" : ""}>
+          <div className={pinned ? "relative h-full" : ""}>
+            {ALL_BRANDS.map((brand, idx) => {
+              const reveal = pinned ? revealOf(idx) : 1;
+              const next = pinned && idx < count - 1 ? revealOf(idx + 1) : 0;
+              const isTop = !pinned || idx === activeIndex;
+              const hidden = pinned && (reveal === 0 || next === 1);
+              return (
+                <div
+                  key={brand.id}
+                  id={`brand-${brand.id}`}
+                  aria-hidden={pinned && !isTop ? true : undefined}
+                  inert={pinned && !isTop ? true : undefined}
+                  className={pinned ? "absolute inset-0" : "pb-4"}
+                  style={
+                    pinned
+                      ? {
+                          zIndex: idx,
+                          visibility: hidden ? "hidden" : "visible",
+                          clipPath:
+                            idx === 0 ? undefined : `circle(${easeOut(reveal) * 150}% at 88% 100%)`,
+                        }
+                      : undefined
+                  }
                 >
-                  <BrandCard brand={brand} index={idx} total={count} />
-                </article>
-              </div>
-            );
-          })}
+                  <article
+                    aria-label={brand.title}
+                    className="relative h-full overflow-hidden rounded-[10px] bg-[#F5F1E8] text-[#080132] shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
+                    style={
+                      next > 0
+                        ? { transform: `scale(${1 - next * 0.05})`, filter: `brightness(${1 - next * 0.45})` }
+                        : undefined
+                    }
+                  >
+                    <BrandCard brand={brand} index={idx} onJump={scrollToBrand} reveal={reveal} />
+                  </article>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

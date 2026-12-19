@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { ServiceSectionBackdropCanvas } from "./ServiceSectionBackdropCanvas";
 import { useInView } from "./useInView";
 import { usePrefersReducedMotion } from "./useScrollProgress";
 
@@ -194,12 +193,40 @@ export function OurNewsSection() {
       onBlurCapture={() => setIsPaused(false)}
       className="relative isolate w-full overflow-hidden bg-[#F5F1E8] text-[#080132]"
     >
-      <ServiceSectionBackdropCanvas theme="light" variant={4} />
+      {/* Static newspaper typography backdrop */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+        {/* Giant "News" bottom right */}
+        <p className="absolute -bottom-10 -right-6 font-display text-[9rem] font-bold leading-none text-[#080132]/[0.09] sm:text-[14rem] lg:text-[18rem]">
+          News
+        </p>
+        {/* Dateline strips */}
+        <p className="absolute left-0 right-0 top-5 whitespace-nowrap font-sans text-[11px] font-semibold uppercase tracking-[0.5em] text-[#080132]/25">
+          {"Breaking news · In the press · Featured story · Founder spotlight · Business daily · Media coverage · ".repeat(4)}
+        </p>
+        <p className="absolute bottom-16 left-0 right-0 whitespace-nowrap font-sans text-[11px] font-semibold uppercase tracking-[0.5em] text-[#080132]/25">
+          {"Top stories · Headlines · Editorial · Startup story · National news · Growth feature · ".repeat(4)}
+        </p>
+        {/* Left margin: outlined vertical word + masthead (2xl screens only, where the margin is wide enough) */}
+        <p className="absolute left-6 top-1/2 hidden -translate-y-1/2 rotate-180 font-display text-[7rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(8,1,50,0.14)] [writing-mode:vertical-rl] 2xl:left-10 2xl:block 2xl:text-[8.5rem]">
+          Stories
+        </p>
+        <p className="absolute left-[12rem] top-1/2 hidden -translate-y-1/2 rotate-180 whitespace-nowrap font-sans text-[11px] font-semibold uppercase tracking-[0.5em] text-[#080132]/25 [writing-mode:vertical-rl] 2xl:block">
+          In the press &middot; Media coverage &middot; Featured
+        </p>
+        {/* Right margin: outlined vertical word (very wide screens) */}
+        <p className="absolute right-20 top-1/2 hidden -translate-y-1/2 font-display text-[8.5rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(8,1,50,0.12)] [writing-mode:vertical-rl] 2xl:block">
+          Press
+        </p>
+        {/* Vertical masthead on the right edge */}
+        <p className="absolute right-4 top-24 hidden font-display text-5xl font-bold uppercase leading-none tracking-[0.3em] text-[#080132]/[0.12] [writing-mode:vertical-rl] xl:block">
+          The Daily Edition
+        </p>
+      </div>
 
       {/* Giant faded masthead watermark */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute -left-6 top-10 select-none font-display text-[7rem] font-bold leading-none text-[#080132]/[0.035] transition-all duration-[1600ms] sm:text-[11rem] lg:text-[13rem] ${
+        className={`pointer-events-none absolute -left-6 top-10 select-none font-display text-[7rem] font-bold leading-none text-[#080132]/[0.08] transition-all duration-[1600ms] sm:text-[11rem] lg:text-[13rem] ${
           hasEntered ? "translate-x-0 opacity-100" : "-translate-x-24 opacity-0"
         }`}
       >
@@ -260,38 +287,47 @@ export function OurNewsSection() {
           />
         </div>
 
-        <div className="mt-12 grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14">
+        <div className="mt-12 grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-12">
           {/* ---------- Left: issue counter + story selector ---------- */}
           <div
-            className={`transition-all delay-200 duration-1000 ease-out lg:col-span-5 ${
+            className={`transition-all delay-200 duration-1000 ease-out lg:col-span-4 ${
               hasEntered ? "translate-x-0 opacity-100" : "-translate-x-10 opacity-0"
             }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#080132]/50">
-              Now reading
-            </p>
-            <div className="mt-2 flex items-end gap-3" aria-hidden="true">
-              <span className="relative block h-[5.5rem] overflow-hidden [perspective:600px] sm:h-[6.5rem]">
-                <span
-                  key={current.id}
-                  className="news-flip-in block bg-gradient-to-br from-[#FF8E01] to-[#f5447e] bg-clip-text font-display text-[5.5rem] font-bold leading-none text-transparent sm:text-[6.5rem]"
-                >
-                  {current.issue}
+            {/* Compact issue counter */}
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.24em] text-[#080132]/55">
+                  In the press
+                </p>
+                <p className="mt-1 font-sans text-sm text-[#080132]/70">
+                  {count} national features
+                </p>
+              </div>
+              <div className="flex items-end gap-2" aria-hidden="true">
+                <span className="relative block h-[3.75rem] overflow-hidden [perspective:600px]">
+                  <span
+                    key={current.id}
+                    className="news-flip-in block bg-gradient-to-br from-[#FF8E01] to-[#f5447e] bg-clip-text font-display text-[3.75rem] font-bold leading-none text-transparent"
+                  >
+                    {current.issue}
+                  </span>
                 </span>
-              </span>
-              <span className="mb-3 font-display text-2xl font-bold text-[#080132]/25">
-                / {String(count).padStart(2, "0")}
-              </span>
+                <span className="mb-2 font-display text-lg font-bold text-[#080132]/30">
+                  / {String(count).padStart(2, "0")}
+                </span>
+              </div>
             </div>
 
-            <ul className="mt-8 space-y-3">
+            {/* Editorial table of contents */}
+            <ol className="mt-6 border-t border-[#080132]/15">
               {NEWS_STORIES.map((story, idx) => {
                 const isActive = idx === activeIndex;
                 return (
                   <li
                     key={story.id}
                     style={{ transitionDelay: hasEntered ? `${400 + idx * 120}ms` : "0ms" }}
-                    className={`transition-all duration-700 ${
+                    className={`border-b border-[#080132]/15 transition-all duration-700 ${
                       hasEntered ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
                     }`}
                   >
@@ -299,44 +335,41 @@ export function OurNewsSection() {
                       type="button"
                       onClick={() => goTo(idx, idx > activeIndex)}
                       aria-current={isActive ? "true" : undefined}
-                      className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-[6px] border px-5 py-4 text-left transition-all duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01] ${
-                        isActive
-                          ? "border-[#080132] text-white shadow-xl shadow-[#080132]/20"
-                          : "border-[#080132]/12 bg-white/50 text-[#080132] hover:-translate-y-0.5 hover:border-[#FF8E01]/60 hover:bg-white"
-                      }`}
+                      className="group relative grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 rounded-[4px] py-5 pl-5 pr-2 transition-colors duration-500 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
                     >
-                      {/* Sweeping navy fill for the active row */}
+                      {/* Accent bar for the active story */}
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-0 origin-left bg-[#080132] transition-transform duration-500 ease-[cubic-bezier(0.77,0,0.18,1)] ${
-                          isActive ? "scale-x-100" : "scale-x-0"
+                        className={`absolute left-0 top-4 bottom-4 w-[3px] origin-top rounded-full bg-gradient-to-b from-[#FF8E01] to-[#f5447e] transition-transform duration-500 ${
+                          isActive ? "scale-y-100" : "scale-y-0"
                         }`}
                       />
                       <span
-                        className={`relative font-display text-lg font-bold tabular-nums transition-colors duration-500 ${
-                          isActive ? "text-[#FF8E01]" : "text-[#080132]/30"
+                        className={`font-display text-2xl font-bold tabular-nums leading-none transition-colors duration-500 ${
+                          isActive ? "text-[#FF8E01]" : "text-[#080132]/20 group-hover:text-[#080132]/40"
                         }`}
                       >
                         {story.issue}
                       </span>
-                      <span className="relative min-w-0 flex-1">
-                        <span className="block truncate font-display text-xl font-bold tracking-tight sm:text-[1.35rem]">
-                          {story.publication}
-                        </span>
+                      <span className="min-w-0">
                         <span
-                          className={`mt-0.5 block text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ${
-                            isActive ? "text-[#FF8E01]" : "text-[#f5447e]"
+                          className={`block font-display text-xl font-bold leading-tight tracking-tight transition-colors duration-500 sm:text-[1.4rem] ${
+                            isActive ? "text-[#080132]" : "text-[#080132]/60 group-hover:text-[#080132]"
                           }`}
                         >
-                          {story.category} &bull; {story.date}
+                          {story.publication}
                         </span>
+                        <span className="mt-1 block truncate font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f5447e]">
+                          {story.category}
+                        </span>
+                        <span className="mt-0.5 block truncate font-sans text-xs text-[#080132]/50">{story.date}</span>
                       </span>
                       <span
                         aria-hidden="true"
-                        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-500 ${
                           isActive
-                            ? "rotate-0 bg-[#FF8E01] text-[#080132]"
-                            : "-rotate-45 bg-[#080132]/5 text-[#080132]/50 group-hover:rotate-0 group-hover:bg-[#FF8E01]/15 group-hover:text-[#FF8E01]"
+                            ? "rotate-0 border-[#080132] bg-[#080132] text-[#FF8E01]"
+                            : "-rotate-45 border-[#080132]/20 text-[#080132]/50 group-hover:rotate-0 group-hover:border-[#FF8E01] group-hover:text-[#FF8E01]"
                         }`}
                       >
                         &rarr;
@@ -345,17 +378,31 @@ export function OurNewsSection() {
                   </li>
                 );
               })}
-            </ul>
+            </ol>
 
             <p className="mt-6 hidden items-center gap-2 text-xs text-[#080132]/45 lg:flex">
               <span aria-hidden="true" className="news-swipe-hint inline-block">&larr; &rarr;</span>
               Swipe the card or use your arrow keys
             </p>
+
+            {/* Faded masthead words filling the space under the list (same style as "Headlines") */}
+            <p
+              aria-hidden="true"
+              className={`pointer-events-none mt-10 hidden select-none font-display text-[4.5rem] font-bold xl:text-[5rem] leading-[0.85] tracking-tight text-[#080132]/[0.08] transition-all delay-700 duration-[1600ms] lg:block ${
+                hasEntered ? "translate-x-0 opacity-100" : "-translate-x-16 opacity-0"
+              }`}
+            >
+              Read
+              <br />
+              all about
+              <br />
+              it.
+            </p>
           </div>
 
           {/* ---------- Right: stacked press-card deck ---------- */}
           <div
-            className={`transition-all delay-300 duration-1000 ease-out lg:col-span-7 ${
+            className={`transition-all delay-300 duration-1000 ease-out lg:col-span-8 ${
               hasEntered ? "translate-y-0 opacity-100" : "translate-y-12 opacity-0"
             }`}
           >

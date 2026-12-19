@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { usePrefersReducedMotion, useScrollProgress } from "./useScrollProgress";
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+const easeOut = (v: number) => 1 - Math.pow(1 - v, 3);
+
+/* Scroll progress (0..1 through the section) at which each pillar is reached. */
+const LINE_START = 0.08;
+const LINE_SPAN = 0.42;
+const pillarAt = (idx: number) => LINE_START + (LINE_SPAN * idx) / 3;
 
 interface ValueItem {
   id: string;
@@ -128,26 +137,17 @@ function ValueIcon({ icon }: { icon: ValueItem["icon"] }) {
 }
 
 export function OurValuesSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [hasEntered, setHasEntered] = useState(false);
-  const [activeId, setActiveId] = useState<string>("vision");
+  const [sectionRef, progress] = useScrollProgress<HTMLElement>(0.8);
+  const reduced = usePrefersReducedMotion();
+  const [hoverId, setHoverId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        setHasEntered(true);
-        observer.disconnect();
-      },
-      { threshold: 0.12 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const headerIn = easeOut(clamp01(progress / 0.08));
+  // The track starts at the first medallion and ends at the last one.
+  const lineFill = clamp01((progress - LINE_START) / LINE_SPAN);
+  const reachedCount = VALUE_ITEMS.filter((_, idx) => progress >= pillarAt(idx) - 0.001).length;
+  const scrollActive = reduced ? 0 : Math.max(0, reachedCount - 1);
+  const activeId = hoverId ?? VALUE_ITEMS[scrollActive].id;
+  const drift = reduced ? 0 : progress - 0.5;
 
   return (
     <section
@@ -163,7 +163,8 @@ export function OurValuesSection() {
           alt=""
           fill
           sizes="100vw"
-          className="object-cover object-center opacity-90"
+          className="object-cover object-center opacity-90 will-change-transform"
+          style={{ transform: `translateY(${drift * -60}px) scale(1.1)` }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#F5F1E8]/55 via-[#F5F1E8]/30 to-[#F5F1E8]/55" />
       </div>
@@ -171,11 +172,8 @@ export function OurValuesSection() {
       <div className="relative z-10 mx-auto max-w-[1180px]">
         {/* Section header */}
         <div
-          className={`text-center transition-all duration-700 ${
-            hasEntered
-              ? "translate-y-0 opacity-100"
-              : "translate-y-6 opacity-0"
-          }`}
+          className="text-center"
+          style={{ opacity: headerIn, transform: `translateY(${(1 - headerIn) * 30}px)` }}
         >
           <h2
             id="our-values-heading"
@@ -196,39 +194,54 @@ export function OurValuesSection() {
             className="pointer-events-none absolute left-[12.5%] right-[12.5%] top-6 hidden h-[2px] bg-[#080132]/12 lg:block"
           >
             <div
-              className="h-full bg-gradient-to-r from-[#FF8E01] via-[#080132] to-[#FF8E01] transition-all duration-1000"
-              style={{ width: hasEntered ? "100%" : "0%" }}
+              className="h-full origin-left bg-gradient-to-r from-[#FF8E01] via-[#080132] to-[#FF8E01]"
+              style={{ transform: `scaleX(${lineFill})` }}
+            />
+            {/* Spark that travels with the drawing line */}
+            <span
+              className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF8E01] shadow-[0_0_14px_#FF8E01] transition-opacity duration-300"
+              style={{ left: `${lineFill * 100}%`, opacity: lineFill > 0 && lineFill < 1 ? 1 : 0 }}
             />
           </div>
 
-          <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 items-stretch gap-6 [perspective:1200px] sm:grid-cols-2 lg:grid-cols-4">
             {VALUE_ITEMS.map((item, idx) => {
               const isActive = activeId === item.id;
               const isAmber = item.accent === "amber";
+              const reached = progress >= pillarAt(idx) - 0.001;
+              // Card tips up into place just before the line reaches its medallion.
+              const rise = easeOut(clamp01((progress - (pillarAt(idx) - 0.1)) / 0.14));
 
               return (
                 <div
                   key={item.id}
-                  onMouseEnter={() => setActiveId(item.id)}
+                  onMouseEnter={() => setHoverId(item.id)}
+                  onMouseLeave={() => setHoverId(null)}
                   style={{
-                    transitionDelay: hasEntered ? `${idx * 100}ms` : "0ms",
+                    opacity: rise,
+                    transform: `translateY(${(1 - rise) * 70}px) rotateX(${(1 - rise) * 22}deg)`,
+                    transformOrigin: "50% 0%",
                   }}
-                  className={`group flex flex-col items-center transition-all duration-700 ${
-                    hasEntered
-                      ? "translate-y-0 opacity-100"
-                      : "translate-y-8 opacity-0"
-                  }`}
+                  className="group flex flex-col items-center"
                 >
                   {/* Step milestone medallion */}
                   <div
                     className={`relative z-10 mb-5 flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-md transition-all duration-300 ${
                       isActive
                         ? "scale-110 border-[#FF8E01] bg-[#FF8E01] text-[#080132] shadow-[#FF8E01]/30"
-                        : isAmber
+                        : !reached
+                          ? "border-[#080132]/20 bg-white text-[#080132]/40"
+                          : isAmber
                           ? "border-[#FF8E01] bg-white text-[#FF8E01] group-hover:scale-105"
                           : "border-[#080132] bg-[#080132] text-[#FF8E01] group-hover:scale-105"
                     }`}
                   >
+                    {isActive && !reduced && (
+                      <span
+                        aria-hidden="true"
+                        className="about-core-ripple absolute inset-0 rounded-full border-2 border-[#FF8E01]/70"
+                      />
+                    )}
                     <ValueIcon icon={item.icon} />
                   </div>
 

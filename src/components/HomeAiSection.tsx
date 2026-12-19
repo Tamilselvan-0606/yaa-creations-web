@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AiCapabilityScene, GENERATIVE_SCENE_MS } from "./AiCapabilityScene";
 import { useInView } from "./useInView";
 
 const AI_CAPABILITIES = [
@@ -41,6 +42,11 @@ const AI_CAPABILITIES = [
 
 const CYCLE_MS = 2800;
 
+/** The generative scene types out a full draft, so it stays on screen longer. */
+function cycleMs(index: number) {
+  return index === 0 ? GENERATIVE_SCENE_MS : CYCLE_MS;
+}
+
 export function HomeAiSection() {
   const [sectionRef, inView] = useInView<HTMLElement>(0.2);
   const [active, setActive] = useState(0);
@@ -50,11 +56,11 @@ export function HomeAiSection() {
     if (!inView || paused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const id = window.setInterval(() => {
+    const id = window.setTimeout(() => {
       setActive((current) => (current + 1) % AI_CAPABILITIES.length);
-    }, CYCLE_MS);
-    return () => window.clearInterval(id);
-  }, [inView, paused]);
+    }, cycleMs(active));
+    return () => window.clearTimeout(id);
+  }, [inView, paused, active]);
 
   const current = AI_CAPABILITIES[active];
 
@@ -146,7 +152,7 @@ export function HomeAiSection() {
                       className={`absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-[#FF8E01] to-[#f5447e] ${
                         isActive && !paused ? "home-ai-progress" : isActive ? "w-full" : "w-0"
                       }`}
-                      style={{ animationDuration: `${CYCLE_MS}ms` }}
+                      style={{ animationDuration: `${cycleMs(active)}ms` }}
                     />
                     <span
                       className={`font-display text-lg font-bold tabular-nums transition-colors ${
@@ -181,21 +187,38 @@ export function HomeAiSection() {
               <div className="logo-sheen-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-[#FF8E01] to-transparent" />
             </div>
 
-            {/* Orbit visual */}
-            <div aria-hidden="true" className="relative mx-auto my-4 h-52 w-52 sm:h-60 sm:w-60">
-              <div className="about-orbit-spin absolute inset-0 rounded-full border border-dashed border-white/20">
-                <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#FF8E01] shadow-[0_0_14px_#FF8E01]" />
+            {/* Live demo stage: an animated scene for the active capability */}
+            <div className="relative overflow-hidden rounded-[4px] border border-white/12 bg-[#080132]/80 shadow-2xl shadow-black/40">
+              <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+                <span aria-hidden="true" className="flex gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#f5447e]/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF8E01]/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
+                </span>
+                <span className="min-w-0 flex-1 truncate font-sans text-[11px] text-slate-300/70">
+                  yaa.ai / {current.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF8E01]/40 bg-[#FF8E01]/10 px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-[#FF8E01]">
+                  <span aria-hidden="true" className="service-dot-pulse h-1.5 w-1.5 rounded-full bg-[#FF8E01]" />
+                  Live
+                </span>
               </div>
-              <div className="about-orbit-reverse absolute inset-7 rounded-full border border-[#f5447e]/35">
-                <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#f5447e] shadow-[0_0_12px_#f5447e]" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 top-10 opacity-[0.06] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:16px_16px]"
+              />
+              <div key={active} className="relative px-4 py-5 sm:px-6">
+                <AiCapabilityScene index={active} />
               </div>
-              <div className="absolute inset-14 flex items-center justify-center rounded-full bg-[#080132] ring-1 ring-white/15">
-                <span className="about-core-ripple absolute inset-0 rounded-full border border-[#FF8E01]/50" />
-                <span className="font-display text-4xl font-bold text-white">AI</span>
+              <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                <span>Capability</span>
+                <span className="tabular-nums text-[#FF8E01]">
+                  {String(active + 1).padStart(2, "0")} / {String(AI_CAPABILITIES.length).padStart(2, "0")}
+                </span>
               </div>
             </div>
 
-            <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#FF8E01]">
+            <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#FF8E01]">
               Active capability
             </p>
             <div key={active} className="brand-spotlight-enter" aria-live="polite">
@@ -205,7 +228,7 @@ export function HomeAiSection() {
               </p>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-auto pt-7">
               <Link
                 href="/services"
                 className="relative inline-flex h-12 items-center justify-center overflow-hidden rounded-[4px] bg-[#FF8E01] px-8 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-lg shadow-[#FF8E01]/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"

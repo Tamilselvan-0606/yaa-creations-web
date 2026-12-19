@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { MobileAppAnimatedShowcase } from "./MobileAppAnimatedShowcase";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInView } from "./useInView";
-import { useScrollProgress } from "./useScrollProgress";
+import { usePrefersReducedMotion } from "./useScrollProgress";
 
 /* ------------------------------------------------------------------ */
 /* Icons                                                               */
@@ -181,6 +180,12 @@ const SERVICE_SECTIONS: readonly ServiceDetail[] = [
     ],
     process: ["Prototype", "Build & integrate", "Test on real devices", "Publish & grow"],
     tech: ["React Native", "Flutter", "Swift", "Kotlin", "Firebase", "REST APIs"],
+    image: {
+      src: "/images/image copy 9.png",
+      alt: "Smartphone surrounded by connected app icons for cloud, messaging, location, payments and security above a city skyline at dusk",
+      width: 750,
+      height: 422,
+    },
   },
   {
     id: "ai-ml",
@@ -263,242 +268,335 @@ const SERVICE_SECTIONS: readonly ServiceDetail[] = [
 ] as const;
 
 /* ------------------------------------------------------------------ */
-/* Visual (image or animated phone)                                    */
+/* Scroll helpers                                                      */
 /* ------------------------------------------------------------------ */
 
-function ServiceVisual({ service, fill = false }: { service: ServiceDetail; fill?: boolean }) {
-  if (service.id === "mobile-app") {
-    return (
-      <div className={`flex items-center justify-center bg-[#060028] ${fill ? "h-full w-full" : ""}`}>
-        <div className="w-full">
-          <MobileAppAnimatedShowcase />
-        </div>
-      </div>
-    );
-  }
-  if (!service.image) return null;
-  return fill ? (
-    <Image
-      src={service.image.src}
-      alt={service.image.alt}
-      fill
-      sizes="(min-width: 1024px) 560px, 100vw"
-      className="object-cover"
-    />
-  ) : (
-    <Image
-      src={service.image.src}
-      alt={service.image.alt}
-      width={service.image.width}
-      height={service.image.height}
-      sizes="100vw"
-      className="h-auto w-full object-cover"
-    />
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktop(callback: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
   );
 }
 
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+const easeOut = (v: number) => 1 - Math.pow(1 - v, 3);
+
+/** 0 when the element's top reaches the top of the screen, 1 when its pinned stretch is over. */
+function usePinProgress<T extends HTMLElement>(enabled: boolean) {
+  const ref = useRef<T | null>(null);
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const distance = rect.height - window.innerHeight;
+      setValue(distance > 0 ? clamp01(-rect.top / distance) : 0);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [enabled]);
+
+  return [ref, value] as const;
+}
+
 /* ------------------------------------------------------------------ */
-/* One service chapter (left column)                                   */
+/* Shared content blocks                                               */
 /* ------------------------------------------------------------------ */
 
-function ServiceChapter({
-  service,
-  index,
-  total,
-  active,
-}: {
-  service: ServiceDetail;
-  index: number;
-  total: number;
-  active: boolean;
-}) {
-  const number = String(index + 1).padStart(2, "0");
-  // Staggered entrance that replays each time the chapter becomes active.
-  const step = (order: number) => ({
-    style: { transitionDelay: active ? `${order * 90}ms` : "0ms" },
-    className: `transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-      active ? "translate-y-0 opacity-100" : "translate-y-4 opacity-60"
-    }`,
-  });
-
+function ChapterIntro({ service, index, total }: { service: ServiceDetail; index: number; total: number }) {
   return (
-    <article
-      id={service.id}
-      data-service-chapter={index}
-      aria-labelledby={`${service.id}-heading`}
-      className={`scroll-mt-24 py-16 transition-opacity duration-700 lg:flex lg:min-h-[100vh] lg:flex-col lg:justify-center lg:py-24 ${
-        active ? "opacity-100" : "opacity-45"
-      }`}
-    >
-      {/* Inline visual on small screens */}
-      <div className="mb-8 overflow-hidden rounded-[16px] bg-[#080132] p-1.5 shadow-xl shadow-[#080132]/20 lg:hidden">
-        <div className="overflow-hidden rounded-[12px]">
-          <ServiceVisual service={service} />
-        </div>
-      </div>
-
-      <div {...step(0)} className={`flex items-center gap-3 ${step(0).className}`}>
-        <span className="bg-gradient-to-br from-[#FF8E01] to-[#f5447e] bg-clip-text font-display text-4xl font-bold leading-none text-transparent">
-          {number}
+    <>
+      <p className="flex items-center gap-3 font-sans text-xs font-semibold uppercase tracking-[0.22em] text-[#FF8E01]">
+        <span className="tabular-nums">
+          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
-        <span className="h-px w-8 bg-[#080132]/20" />
-        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#f5447e]">
-          {service.eyebrow}
-        </span>
-      </div>
-
-      <h2
+        <span aria-hidden="true" className="h-px w-8 bg-[#FF8E01]/60" />
+        {service.eyebrow}
+      </p>
+      <h3
         id={`${service.id}-heading`}
-        {...step(1)}
-        className={`mt-4 font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#080132] sm:text-[2.75rem] ${step(1).className}`}
+        className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl xl:text-[3.5rem]"
       >
         {service.title}
-      </h2>
-
-      <p
-        {...step(2)}
-        className={`mt-4 text-sm leading-relaxed text-[#080132]/70 sm:text-base ${step(2).className}`}
-      >
-        {service.summary}
-      </p>
-
-      {/* Outcomes */}
-      <ul {...step(3)} className={`mt-6 flex flex-wrap gap-x-5 gap-y-2 ${step(3).className}`}>
+      </h3>
+      <p className="mt-5 max-w-xl font-sans text-sm leading-relaxed text-white/80 sm:text-base">{service.summary}</p>
+      <ul className="mt-6 flex flex-wrap gap-2">
         {service.outcomes.map((outcome) => (
-          <li key={outcome} className="flex items-center gap-2 text-sm font-semibold text-[#080132]">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FF8E01] text-[#080132]">
-              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m3.5 8.5 3 3 6-7" />
-              </svg>
-            </span>
+          <li
+            key={outcome}
+            className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 font-sans text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm sm:text-sm"
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#FF8E01]" />
             {outcome}
           </li>
         ))}
       </ul>
+    </>
+  );
+}
 
-      {/* What we build */}
-      <div className="mt-9 grid gap-3 sm:grid-cols-2">
-        {service.offerings.map((offering, oIdx) => (
-          <div key={offering.title} {...step(4 + oIdx)}>
-            <div className="group flex h-full gap-3.5 rounded-[12px] border border-[#080132]/8 bg-white p-4 shadow-[0_1px_2px_rgba(8,1,50,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-[#FF8E01]/50 hover:shadow-lg hover:shadow-[#080132]/8">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#080132] text-[#FF8E01] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                <ServiceIcon name={offering.icon} className="h-5 w-5" />
-              </span>
-              <span>
-                <span className="block font-display text-[1.05rem] font-bold leading-snug text-[#080132]">
-                  {offering.title}
-                </span>
-                <span className="mt-1 block text-xs leading-relaxed text-[#080132]/65">{offering.body}</span>
-              </span>
+function OfferingCard({ offering }: { offering: ServiceDetail["offerings"][number] }) {
+  return (
+    <div className="group h-full rounded-[10px] bg-white/[0.08] p-5 ring-1 ring-white/15 backdrop-blur-md transition-colors duration-300 hover:bg-white/[0.14] hover:ring-[#FF8E01]/60">
+      <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#FF8E01] text-[#080132] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+        <ServiceIcon name={offering.icon} />
+      </span>
+      <p className="mt-4 font-sans text-sm font-semibold text-white sm:text-base">{offering.title}</p>
+      <p className="mt-1.5 font-sans text-xs leading-relaxed text-white/70 sm:text-sm">{offering.body}</p>
+    </div>
+  );
+}
+
+function ChapterImage({ service, sizes }: { service: ServiceDetail; sizes: string }) {
+  if (!service.image) return null;
+  return <Image src={service.image.src} alt={service.image.alt} fill sizes={sizes} className="object-cover" />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop: pinned "zoom into the service" chapter                     */
+/* ------------------------------------------------------------------ */
+
+function ZoomChapter({ service, index, total }: { service: ServiceDetail; index: number; total: number }) {
+  const [ref, q] = usePinProgress<HTMLElement>(true);
+
+  // Phase 1 (0 → .32): the photo grows from a card to full screen.
+  const grow = easeOut(clamp01(q / 0.32));
+  // Phase 2 (.28 → .5): story text rises in.
+  const story = easeOut(clamp01((q - 0.28) / 0.2));
+  // Phase 3 (.38 → .7): offerings pop in one by one.
+  const offeringIn = (i: number) => easeOut(clamp01((q - 0.38 - i * 0.06) / 0.14));
+  // Phase 4 (.55 → .85): the process timeline draws itself.
+  const line = clamp01((q - 0.55) / 0.3);
+  const stepsLit = Math.round(line * service.process.length);
+
+  return (
+    <section
+      ref={ref}
+      id={service.id}
+      aria-labelledby={`${service.id}-heading`}
+      className="relative h-[280vh]"
+    >
+      <div className="sticky top-0 h-[100dvh] overflow-hidden">
+        {/* Title shown before the photo takes over */}
+        <div
+          className="absolute inset-x-0 top-[7vh] z-0 text-center"
+          style={{ opacity: 1 - grow, transform: `translateY(${grow * -40}px)` }}
+          aria-hidden="true"
+        >
+          <p className="font-sans text-xs font-semibold uppercase tracking-[0.24em] text-[#f5447e]">
+            Service {String(index + 1).padStart(2, "0")}
+          </p>
+          <p className="mt-2 font-display text-4xl font-bold tracking-tight text-[#080132] xl:text-5xl">{service.title}</p>
+        </div>
+
+        {/* Photo: card → full screen */}
+        <div
+          className="absolute inset-0 z-10 overflow-hidden bg-[#080132]"
+          style={{
+            clipPath: `inset(${(1 - grow) * 24}% ${(1 - grow) * 27}% ${(1 - grow) * 12}% ${(1 - grow) * 27}% round ${(1 - grow) * 28}px)`,
+          }}
+        >
+          <div className="absolute inset-0" style={{ transform: `scale(${1.25 - grow * 0.25})` }}>
+            <ChapterImage service={service} sizes="100vw" />
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#080132] via-[#080132]/85 to-[#080132]/45"
+            style={{ opacity: 0.35 + grow * 0.65 }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#080132] via-transparent to-transparent"
+            style={{ opacity: grow }}
+          />
+        </div>
+
+        {/* Content over the photo */}
+        <div className="absolute inset-0 z-20 flex flex-col justify-center px-10 xl:px-16">
+          <div className="mx-auto grid w-full max-w-[1240px] items-center gap-12 lg:grid-cols-[1fr_1.05fr] xl:gap-16">
+            <div
+              style={{ opacity: story, transform: `translateY(${(1 - story) * 50}px)` }}
+              inert={story < 0.5 ? true : undefined}
+            >
+              <ChapterIntro service={service} index={index} total={total} />
+              <Link
+                href="/contact"
+                className="mt-8 inline-flex h-12 items-center gap-2 rounded-[4px] bg-[#FF8E01] px-7 font-display text-sm font-bold uppercase tracking-wider text-[#080132] shadow-lg shadow-black/30 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Discuss your project <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
+
+            <ul className="grid grid-cols-2 gap-4">
+              {service.offerings.map((offering, i) => {
+                const o = offeringIn(i);
+                return (
+                  <li
+                    key={offering.title}
+                    style={{ opacity: o, transform: `translateY(${(1 - o) * 40}px) scale(${0.94 + o * 0.06})` }}
+                  >
+                    <OfferingCard offering={offering} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Process timeline */}
+          <div
+            className="mx-auto mt-10 w-full max-w-[1240px]"
+            style={{ opacity: clamp01(line * 4) }}
+          >
+            <div className="flex items-baseline justify-between gap-6">
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-white/60">How we deliver</p>
+              <p className="hidden truncate font-sans text-xs text-white/55 xl:block">
+                {service.tech.join("  ·  ")}
+              </p>
+            </div>
+            <div className="relative mt-4">
+              <div aria-hidden="true" className="absolute left-0 right-0 top-[7px] h-[2px] bg-white/15">
+                <div
+                  className="h-full origin-left bg-gradient-to-r from-[#FF8E01] to-[#f5447e]"
+                  style={{ transform: `scaleX(${line})` }}
+                />
+              </div>
+              <ol className="relative grid grid-cols-4 gap-4">
+                {service.process.map((step, i) => {
+                  const lit = i < stepsLit;
+                  return (
+                    <li key={step} className="font-sans">
+                      <span
+                        aria-hidden="true"
+                        className={`block h-4 w-4 rounded-full border-2 transition-all duration-300 ${
+                          lit ? "scale-110 border-[#FF8E01] bg-[#FF8E01] shadow-[0_0_14px_#FF8E01]" : "border-white/40 bg-[#080132]"
+                        }`}
+                      />
+                      <p className={`mt-3 text-sm font-semibold transition-colors duration-300 ${lit ? "text-white" : "text-white/45"}`}>
+                        <span className="mr-2 tabular-nums text-[#FF8E01]">{String(i + 1).padStart(2, "0")}</span>
+                        {step}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           </div>
-        ))}
+        </div>
       </div>
-
-      {/* Process */}
-      <div {...step(8)} className={`mt-9 ${step(8).className}`}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#080132]/45">How we deliver</p>
-        <ol className="relative mt-4 grid grid-cols-4 gap-2">
-          <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[7px] h-[2px] bg-[#080132]/10" />
-          <span
-            aria-hidden="true"
-            className={`absolute left-[12.5%] right-[12.5%] top-[7px] h-[2px] origin-left bg-gradient-to-r from-[#FF8E01] to-[#f5447e] transition-transform duration-[1400ms] ease-out ${
-              active ? "scale-x-100 delay-700" : "scale-x-0"
-            }`}
-          />
-          {service.process.map((processStep, sIdx) => (
-            <li key={processStep} className="relative flex flex-col items-center text-center">
-              <span
-                style={{ transitionDelay: active ? `${800 + sIdx * 300}ms` : "0ms" }}
-                className={`h-4 w-4 rounded-full border-2 transition-all duration-500 ${
-                  active ? "border-[#FF8E01] bg-[#FF8E01] shadow-[0_0_12px_rgba(255,142,1,0.55)]" : "border-[#080132]/20 bg-[#F5F1E8]"
-                }`}
-              />
-              <span className="mt-2 text-[11px] font-semibold leading-tight text-[#080132]/80 sm:text-xs">
-                {processStep}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* Tech + CTA */}
-      <div {...step(9)} className={`mt-9 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between ${step(9).className}`}>
-        <ul className="flex flex-wrap gap-1.5">
-          {service.tech.map((tech) => (
-            <li key={tech} className="rounded-full bg-[#080132]/[0.06] px-3 py-1 text-[11px] font-semibold text-[#080132]/75">
-              {tech}
-            </li>
-          ))}
-        </ul>
-        <Link
-          href="/contact"
-          className="group relative inline-flex h-11 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-full bg-[#080132] px-6 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#080132]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
-        >
-          <span aria-hidden="true" className="absolute inset-0 origin-left scale-x-0 bg-[#FF8E01] transition-transform duration-500 ease-[cubic-bezier(0.77,0,0.18,1)] group-hover:scale-x-100" />
-          <span className="relative z-10 transition-colors duration-300 group-hover:text-[#080132]">Discuss your project</span>
-          <span aria-hidden="true" className="relative z-10 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#080132]">&rarr;</span>
-        </Link>
-      </div>
-
-      <span className="sr-only">
-        Service {index + 1} of {total}
-      </span>
-    </article>
+    </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Catalog: chapters on the left, pinned visual stage on the right     */
+/* Mobile / reduced motion: stacked chapter                            */
+/* ------------------------------------------------------------------ */
+
+function StackedChapter({ service, index, total }: { service: ServiceDetail; index: number; total: number }) {
+  const [ref, inView] = useInView<HTMLElement>(0.15);
+  return (
+    <section
+      ref={ref}
+      id={service.id}
+      aria-labelledby={`${service.id}-heading`}
+      className={`scroll-mt-24 px-4 pb-6 transition-all duration-700 sm:px-8 ${
+        inView ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
+      }`}
+    >
+      <div className="relative mx-auto max-w-[1160px] overflow-hidden rounded-[16px] bg-[#080132]">
+        <div className="relative aspect-[16/9] sm:aspect-[21/9]">
+          <ChapterImage service={service} sizes="100vw" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#080132] via-[#080132]/30 to-transparent" />
+        </div>
+        <div className="relative -mt-12 px-6 pb-8 sm:px-10 sm:pb-10">
+          <ChapterIntro service={service} index={index} total={total} />
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+            {service.offerings.map((offering) => (
+              <li key={offering.title}>
+                <OfferingCard offering={offering} />
+              </li>
+            ))}
+          </ul>
+          <ol className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {service.process.map((step, i) => (
+              <li key={step} className="font-sans text-sm font-semibold text-white/85">
+                <span className="mr-2 tabular-nums text-[#FF8E01]">{String(i + 1).padStart(2, "0")}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          <Link
+            href="/contact"
+            className="mt-8 inline-flex h-12 items-center gap-2 rounded-[4px] bg-[#FF8E01] px-7 font-display text-sm font-bold uppercase tracking-wider text-[#080132] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Discuss your project <span aria-hidden="true">&rarr;</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Section                                                             */
 /* ------------------------------------------------------------------ */
 
 export function ServicesCatalogSection() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [trackRef, progress] = useScrollProgress<HTMLDivElement>(0.5);
   const [headRef, headInView] = useInView<HTMLDivElement>(0.3);
+  const isDesktop = useIsDesktop();
+  const reduced = usePrefersReducedMotion();
+  const pinned = isDesktop && !reduced;
   const total = SERVICE_SECTIONS.length;
-  const active = SERVICE_SECTIONS[activeIndex];
-
-  // The chapter crossing the middle of the viewport is the active one.
-  useEffect(() => {
-    const chapters = Array.from(document.querySelectorAll<HTMLElement>("[data-service-chapter]"));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((entry) => entry.isIntersecting);
-        if (hit) setActiveIndex(Number((hit.target as HTMLElement).dataset.serviceChapter));
-      },
-      { rootMargin: "-50% 0px -50% 0px" }
-    );
-    chapters.forEach((chapter) => observer.observe(chapter));
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <section
       id="services-catalog"
       aria-labelledby="services-catalog-heading"
-      className="relative w-full bg-[#F5F1E8] px-6 pt-20 sm:px-10 sm:pt-28"
+      className="relative w-full bg-[#F5F1E8] pt-20 sm:pt-28"
     >
       {/* Intro */}
-      <div ref={headRef} className="mx-auto max-w-[1160px]">
-        <div className="max-w-2xl">
+      <div ref={headRef} className="mx-auto max-w-[1160px] px-6 sm:px-10">
+        <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <p
+              className={`text-xs font-semibold uppercase tracking-[0.24em] text-[#f5447e] transition-all duration-700 ${
+                headInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+              }`}
+            >
+              What we do
+            </p>
+            <h2
+              id="services-catalog-heading"
+              className={`mt-3 font-display text-4xl font-bold leading-tight tracking-tight text-[#080132] transition-all delay-100 duration-700 sm:text-5xl ${
+                headInView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+              }`}
+            >
+              Five core services. <span className="text-[#FF8E01]">One accountable team.</span>
+            </h2>
+          </div>
           <p
-            className={`text-xs font-semibold uppercase tracking-[0.24em] text-[#f5447e] transition-all duration-700 ${
-              headInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-            }`}
-          >
-            What we do
-          </p>
-          <h2
-            id="services-catalog-heading"
-            className={`mt-3 font-display text-4xl font-bold leading-tight tracking-tight text-[#080132] transition-all delay-100 duration-700 sm:text-5xl ${
-              headInView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-          >
-            Five core services. <span className="text-[#FF8E01]">One accountable team.</span>
-          </h2>
-          <p
-            className={`mt-4 text-sm leading-relaxed text-[#080132]/70 transition-all delay-200 duration-700 sm:text-base ${
+            className={`font-sans text-sm leading-relaxed text-[#080132]/70 transition-all delay-200 duration-700 sm:text-base ${
               headInView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
           >
@@ -506,105 +604,35 @@ export function ServicesCatalogSection() {
             businesses across India, Singapore and Canada.
           </p>
         </div>
+
+        {/* Jump links */}
+        <ul className="mt-8 flex flex-wrap gap-2">
+          {SERVICE_SECTIONS.map((service, idx) => (
+            <li
+              key={service.id}
+              style={{ transitionDelay: headInView ? `${250 + idx * 70}ms` : "0ms" }}
+              className={`transition-all duration-500 ${headInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
+            >
+              <a
+                href={`#${service.id}`}
+                className="inline-flex items-center gap-2 rounded-full border border-[#080132]/15 bg-white px-4 py-2 font-sans text-sm font-semibold text-[#080132]/80 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF8E01] hover:text-[#080132] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8E01]"
+              >
+                <span className="tabular-nums text-[#FF8E01]">{String(idx + 1).padStart(2, "0")}</span>
+                {service.nav}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <div ref={trackRef} className="relative mx-auto mt-6 grid max-w-[1160px] lg:grid-cols-[1fr_1.05fr] lg:gap-16">
-        {/* Chapters */}
-        <div>
-          {SERVICE_SECTIONS.map((service, idx) => (
-            <ServiceChapter
-              key={service.id}
-              service={service}
-              index={idx}
-              total={total}
-              active={idx === activeIndex}
-            />
-          ))}
-        </div>
-
-        {/* Pinned stage (desktop) */}
-        <div className="hidden lg:block">
-          <div className="sticky top-[12vh] h-[76vh] max-h-[680px] py-2">
-            <div className="relative h-full overflow-hidden rounded-[24px] bg-[#080132] p-2.5 shadow-[0_40px_90px_rgba(8,1,50,0.28)]">
-              {/* Image stack with directional wipe */}
-              <div className="relative h-full overflow-hidden rounded-[18px]">
-                {SERVICE_SECTIONS.map((service, idx) => {
-                  const state = idx === activeIndex ? "current" : idx < activeIndex ? "before" : "after";
-                  return (
-                    <div
-                      key={service.id}
-                      aria-hidden={state !== "current"}
-                      className="absolute inset-0 transition-[clip-path,transform] duration-[1100ms] ease-[cubic-bezier(0.77,0,0.18,1)]"
-                      style={{
-                        clipPath:
-                          state === "current"
-                            ? "inset(0 0 0 0 round 18px)"
-                            : state === "before"
-                              ? "inset(0 0 100% 0 round 18px)"
-                              : "inset(100% 0 0 0 round 18px)",
-                        transform: state === "current" ? "scale(1)" : "scale(1.12)",
-                        zIndex: state === "current" ? 2 : 1,
-                      }}
-                    >
-                      <ServiceVisual service={service} fill />
-                    </div>
-                  );
-                })}
-
-                {/* Readability gradient */}
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#080132]/90 via-[#080132]/10 to-transparent" />
-
-                {/* Caption */}
-                <div className="absolute inset-x-0 bottom-0 z-20 p-7">
-                  <div key={active.id} className="flex items-end justify-between gap-6">
-                    <div>
-                      <p className="hero-word-reveal text-[11px] font-semibold uppercase tracking-[0.24em] text-[#FF8E01]">
-                        {active.eyebrow}
-                      </p>
-                      <p className="hero-word-reveal mt-1.5 font-display text-3xl font-bold leading-tight text-white" style={{ animationDelay: "120ms" }}>
-                        {active.title}
-                      </p>
-                    </div>
-                    <p className="hero-word-reveal shrink-0 font-display text-5xl font-bold leading-none text-white/90" style={{ animationDelay: "200ms" }}>
-                      {String(activeIndex + 1).padStart(2, "0")}
-                      <span className="text-xl text-white/40"> / {String(total).padStart(2, "0")}</span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Progress rail with chapter jump links */}
-                <nav aria-label="Services" className="absolute right-5 top-1/2 z-20 -translate-y-1/2">
-                  <div className="relative flex flex-col items-center gap-4 py-1">
-                    <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 rounded-full bg-white/15" />
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-1/2 top-0 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-[#FF8E01] to-[#f5447e]"
-                      style={{ height: `${progress * 100}%` }}
-                    />
-                    {SERVICE_SECTIONS.map((service, idx) => (
-                      <a
-                        key={service.id}
-                        href={`#${service.id}`}
-                        aria-label={service.title}
-                        aria-current={idx === activeIndex ? "true" : undefined}
-                        className="group relative flex h-3 w-3 items-center justify-center"
-                      >
-                        <span
-                          className={`h-3 w-3 rounded-full border-2 transition-all duration-500 ${
-                            idx <= activeIndex ? "border-[#FF8E01] bg-[#FF8E01]" : "border-white/40 bg-[#080132]"
-                          } ${idx === activeIndex ? "scale-125 shadow-[0_0_14px_rgba(255,142,1,0.8)]" : ""}`}
-                        />
-                        <span className="pointer-events-none absolute right-6 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#080132] opacity-0 shadow-lg transition-all duration-300 group-hover:-translate-x-1 group-hover:opacity-100">
-                          {service.nav}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                </nav>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="mt-12 sm:mt-16">
+        {SERVICE_SECTIONS.map((service, idx) =>
+          pinned ? (
+            <ZoomChapter key={service.id} service={service} index={idx} total={total} />
+          ) : (
+            <StackedChapter key={service.id} service={service} index={idx} total={total} />
+          ),
+        )}
       </div>
     </section>
   );

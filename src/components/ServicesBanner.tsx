@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ServicesBackdropCanvas } from "./ServicesBackdropCanvas";
+import { useScrollProgress } from "./useScrollProgress";
 
 function subscribeReducedMotion(callback: () => void) {
   const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,30 +57,52 @@ export function ServicesBanner() {
     getReducedMotionSnapshot,
     getReducedMotionServerSnapshot
   );
-  const [activeLayer, setActiveLayer] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  // 0 at the top of the page, 1 once the banner has scrolled out of view.
+  const [sectionRef, scrolled] = useScrollProgress<HTMLElement>(0);
+  const sp = prefersReducedMotion ? 0 : scrolled;
+
+  // Cards arrive one by one, then stay.
+  const [arrived, setArrived] = useState(0);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const total = ENGINEERING_LAYERS.length;
+  const revealed = prefersReducedMotion ? total : arrived;
+  const revealing = revealed < total;
+  // While arriving, the newest card is highlighted; afterwards only on hover.
+  const activeLayer = hovered ?? (revealing ? revealed - 1 : -1);
 
   useEffect(() => {
-    if (prefersReducedMotion || isPaused) return;
-    const timer = window.setInterval(() => {
-      setActiveLayer((prev) => (prev + 1) % ENGINEERING_LAYERS.length);
-    }, 2400);
-    return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, isPaused]);
+    if (prefersReducedMotion || arrived >= total) return;
+    const timer = window.setTimeout(
+      () => setArrived((n) => n + 1),
+      arrived === 0 ? 450 : 520
+    );
+    return () => window.clearTimeout(timer);
+  }, [arrived, prefersReducedMotion, total]);
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="services-banner-heading"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       className="relative isolate w-full overflow-hidden bg-[#080132] px-6 py-16 text-white sm:px-10 sm:py-20 lg:py-24"
     >
-      {/* Animated circuit telemetry & perspective wave backdrop */}
-      <ServicesBackdropCanvas />
+      {/* Calm background: drifting aurora glows, grid (parallax) and a slow scan beam */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="svc-aurora-a absolute -right-24 top-[10%] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(255,142,1,0.2)_0%,transparent_68%)] blur-3xl" />
+        <div className="svc-aurora-b absolute -left-32 bottom-[-20%] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(245,68,126,0.16)_0%,transparent_68%)] blur-3xl" />
+        <div
+          className="absolute inset-x-0 -top-20 bottom-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_at_70%_50%,black_20%,transparent_72%)]"
+          style={{ transform: `translateY(${sp * 90}px)` }}
+        >
+          <div className="svc-scan absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-[#FF8E01] to-transparent opacity-60" />
+        </div>
+      </div>
 
       <div className="relative z-10 mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
         {/* Left column: Headline, overview, and CTA actions */}
-        <div className="lg:col-span-6">
+        <div
+          className="lg:col-span-6"
+          style={sp > 0 ? { transform: `translateY(${sp * -70}px)`, opacity: 1 - sp * 0.9 } : undefined}
+        >
           <div className="hero-animate-enter inline-flex items-center gap-2 rounded-[4px] border border-[#FF8E01]/45 bg-[#FF8E01]/10 px-4 py-1.5 font-display text-xs font-bold uppercase tracking-[0.16em] text-[#FF8E01] backdrop-blur-sm">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF8E01]" />
             Our Expertise
@@ -124,10 +146,7 @@ export function ServicesBanner() {
         </div>
 
         {/* Right column: Animated 5-Layer Modern Software Stack */}
-        <div
-          className="hero-animate-enter relative lg:col-span-6"
-          style={{ animationDelay: "200ms" }}
-        >
+        <div className="relative lg:col-span-6">
           <div className="relative mx-auto max-w-[490px] space-y-3">
             {/* Vertical glowing pipeline rail linking all 5 layers */}
             <div
@@ -135,34 +154,38 @@ export function ServicesBanner() {
               className="pointer-events-none absolute bottom-6 left-7 top-6 w-[2px] bg-white/10"
             >
               <div
-                className="w-full bg-gradient-to-b from-[#FF8E01] to-[#F5F1E8] transition-all duration-500"
-                style={{
-                  height: `${((activeLayer + 1) / ENGINEERING_LAYERS.length) * 100}%`,
-                }}
+                className="w-full bg-gradient-to-b from-[#FF8E01] to-[#F5F1E8] transition-all duration-700 ease-out"
+                style={{ height: `${(revealed / total) * 100}%` }}
               />
             </div>
 
             {ENGINEERING_LAYERS.map((layer, idx) => {
+              // On scroll the stack fans out: lower cards drift further.
+              const fan = sp * idx;
               const isActive = activeLayer === idx;
+              const isIn = idx < revealed;
 
               return (
-                <a
+                <div
                   key={layer.step}
+                  style={fan > 0 ? { transform: `translate(${fan * 14}px, ${fan * -10}px)` } : undefined}
+                >
+                <a
                   href={layer.href}
-                  onMouseEnter={() => setActiveLayer(idx)}
-                  className={`relative flex items-center gap-4 overflow-hidden rounded-[4px] border px-5 py-3.5 backdrop-blur-md transition-all duration-300 ${
-                    isActive
-                      ? "translate-x-1.5 border-[#FF8E01] bg-[#0e044a]/90 shadow-lg shadow-[#FF8E01]/15"
-                      : "border-white/12 bg-[#080132]/80 hover:border-[#FF8E01]/55"
+                  onMouseEnter={() => setHovered(idx)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(idx)}
+                  onBlur={() => setHovered(null)}
+                  aria-hidden={isIn ? undefined : true}
+                  tabIndex={isIn ? undefined : -1}
+                  className={`relative flex items-center gap-4 overflow-hidden rounded-[4px] border px-5 py-3.5 backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    !isIn
+                      ? "pointer-events-none translate-x-16 scale-95 opacity-0"
+                      : isActive
+                        ? "translate-x-1.5 border-[#FF8E01] bg-[#0e044a]/90 opacity-100 shadow-lg shadow-[#FF8E01]/15"
+                        : "translate-x-0 border-white/12 bg-[#080132]/80 opacity-100 hover:border-[#FF8E01]/55"
                   }`}
                 >
-                  {isActive && (
-                    <div
-                      aria-hidden="true"
-                      className="logo-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#FF8E01]/15 to-transparent"
-                    />
-                  )}
-
                   {/* Step node indicator sitting on the pipeline rail */}
                   <span
                     className={`relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold transition-all duration-300 ${
@@ -196,6 +219,7 @@ export function ServicesBanner() {
                     </p>
                   </div>
                 </a>
+                </div>
               );
             })}
           </div>
